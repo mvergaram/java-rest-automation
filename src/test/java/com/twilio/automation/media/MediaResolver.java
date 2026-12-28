@@ -2,6 +2,7 @@ package com.twilio.automation.media;
 
 import com.twilio.automation.config.TestConfig;
 import com.twilio.automation.http.ApiClients;
+import com.twilio.automation.model.MediaProperties;
 import com.twilio.automation.model.PresignResponse;
 import com.twilio.automation.signature.TwilioSignature;
 import com.twilio.automation.support.AudioFixture;
@@ -11,9 +12,11 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 
 /**
- * Resolves an {@link AudioFixture#audioRef()} into the {@code media_url} needed for the
- * Create Transcript step, via the presign endpoint. The branch is controlled by
- * {@link TestConfig#mediaMode()} since it isn't fully specified whether audio fixtures are
+ * Resolves an {@link AudioFixture} into the {@link MediaProperties} needed for the Create
+ * Transcript step. A fixture with {@code sourceSid} set is already a Twilio {@code RE…}
+ * Recording — used as-is, no network call. A fixture with {@code audioRef} set goes through
+ * the presign endpoint to obtain a {@code media_url}, branching on
+ * {@link TestConfig#mediaMode()} since it isn't fully specified whether such fixtures are
  * already hosted or need uploading first (see AGENTS.md assumptions).
  */
 public final class MediaResolver {
@@ -22,7 +25,14 @@ public final class MediaResolver {
 
     private MediaResolver() {}
 
-    public static String resolveMediaUrl(AudioFixture fixture) {
+    public static MediaProperties resolveMediaProperties(AudioFixture fixture) {
+        if (fixture.sourceSid() != null) {
+            return MediaProperties.fromSourceSid(fixture.sourceSid());
+        }
+        return MediaProperties.fromUrl(resolveMediaUrl(fixture));
+    }
+
+    private static String resolveMediaUrl(AudioFixture fixture) {
         return switch (TestConfig.mediaMode()) {
             case REFERENCE_ONLY -> presignReference(fixture.audioRef());
             case UPLOAD_THEN_REFERENCE -> throw new UnsupportedOperationException(
