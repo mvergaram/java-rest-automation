@@ -51,12 +51,12 @@ class TranscriptE2ETest {
     @MethodSource("audioFixtures")
     @DisplayName("presign -> create transcript -> poll -> validate operator results")
     void transcriptPipelineCompletesForAudioFixture(AudioFixture fixture) {
-        // Step 1: presigned media URL
-        String mediaUrl = MediaResolver.resolveMediaUrl(fixture);
-        assertThat(mediaUrl).isNotBlank();
+        // Step 1: media properties — presigned URL, or an existing Twilio Recording SID
+        MediaProperties mediaProperties = MediaResolver.resolveMediaProperties(fixture);
+        assertThat(mediaProperties.mediaUrl() != null || mediaProperties.sourceSid() != null).isTrue();
 
         // Step 2: create transcript
-        String channelPayload = JsonUtil.toJson(new ChannelPayload(new MediaProperties(mediaUrl)));
+        String channelPayload = JsonUtil.toJson(new ChannelPayload(mediaProperties));
         TranscriptResponse created = given()
                 .spec(ApiClients.intelligence())
                 .formParam("Channel", channelPayload)

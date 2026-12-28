@@ -8,5 +8,10 @@
     "id": "support-call-es",
     "audioRef": "https://fixtures.example.com/audio/support-call-es.wav",
     "expectedOperators": ["Conversation Summary", "PII Redaction"]
+  },
+  {
+    "id": "existing-recording-sourcesid",
+    "sourceSid": "RE00000000000000000000000000000000",
+    "expectedOperators": ["Conversation Summary"]
   }
 ]

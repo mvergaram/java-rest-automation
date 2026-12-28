@@ -90,17 +90,27 @@ it needs no credentials.
   an independent HMAC-SHA1 computation in this environment, not against Twilio's live docs
   (no internet access was available when this suite was written) — re-verify against
   Twilio's current "Validating Requests" guide, see that test's Javadoc.
-- `media.MediaResolver` / `config.MediaMode` — the only branching point for the unresolved
-  question of whether an audio fixture is already hosted (`REFERENCE_ONLY`, implemented) or
-  needs uploading first (`UPLOAD_THEN_REFERENCE`, throws `UnsupportedOperationException`
-  until that upload contract is confirmed).
+- `media.MediaResolver` resolves each `AudioFixture` to a `model.MediaProperties` via
+  `resolveMediaProperties(fixture)`. Two mutually exclusive paths, picked per-fixture by
+  which field is set: `sourceSid` (an existing Twilio `RE…` Recording SID) is used as-is with
+  no network call; `audioRef` goes through the presign endpoint, branching on
+  `config.MediaMode` for the still-unresolved question of whether that audio is already
+  hosted (`REFERENCE_ONLY`, implemented) or needs uploading first
+  (`UPLOAD_THEN_REFERENCE`, throws `UnsupportedOperationException` until that upload contract
+  is confirmed).
 - `model.*` — one record per API shape: `PresignResponse`, `ChannelPayload` +
-  `MediaProperties` (serialized to the `Channel` form field as a JSON string), `TranscriptResponse`,
-  `OperatorResultEnvelope` + `OperatorResultsPage`.
+  `MediaProperties` (serialized to the `Channel` form field as a JSON string),
+  `TranscriptResponse`, `OperatorResultEnvelope` + `OperatorResultsPage`. `MediaProperties`
+  holds `media_url` XOR `source_sid` (`@JsonInclude(NON_NULL)` omits whichever is unset) per
+  the Channel object contract documented at
+  https://www.twilio.com/docs/conversation-intelligence-classic/api/transcript-resource#channel-object
+  — confirmed against that page, not a hypothesis.
 - `support.AudioFixture` + `src/test/resources/testdata/audio-fixtures.json` — the list of
   audio fixtures parameterizing `e2e.TranscriptE2ETest` via `@ParameterizedTest`/
-  `@MethodSource`. Replace the placeholder entries with real `audioRef`s and
-  `expectedOperators` for your Twilio Intelligence Service before running against real data.
+  `@MethodSource`. Each fixture must set exactly one of `audioRef`/`sourceSid`
+  (`AudioFixture.loadAll()` throws `IllegalStateException` otherwise). Replace the placeholder
+  entries with real `audioRef`s/`sourceSid`s and `expectedOperators` for your Twilio
+  Intelligence Service before running against real data.
 - `src/test/resources/schemas/operator-results-schema.json` — JSON Schema for
   `OperatorResults`. It is a reasonable hypothesis (Twilio's standard list-resource shape),
   not captured from a real response — adjust it once you have one.
